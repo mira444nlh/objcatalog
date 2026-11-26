@@ -6,7 +6,7 @@ from typing import Any
 
 from objcatalog.errors import InvalidItemError
 
-MIN_YEAR = 1800
+MIN_YEAR = 1900
 MIN_FLOOR = -2
 MAX_FLOOR = 50
 

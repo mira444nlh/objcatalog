@@ -4,20 +4,22 @@ from objcatalog.errors import DuplicateIdError, InvalidItemError, ItemNotFoundEr
 from objcatalog.models import Room
 
 
-def _build(items: Iterable[Room]) -> dict[str, Room]:
-    res: dict[str, Room] = {}
+def _build(items: Iterable[Room]) -> tuple[dict[str, Room], dict[str, dict[str, Room]]]:
+    by_id: dict[str, Room] = {}
+    by_category: dict[str, dict[str, Room]] = {}
     for item in items:
         if not isinstance(item, Room):
             raise InvalidItemError(f"Ожидался Room, получено {type(item).__name__}")
-        if item.id in res:
+        if item.id in by_id:
             raise DuplicateIdError(item.id)
-        res[item.id] = item
-    return res
+        by_id[item.id] = item
+        by_category.setdefault(item.category, {})[item.id] = item
+    return by_id, by_category
 
 
 class Catalog:
     def __init__(self, items: Iterable[Room] = ()) -> None:
-        self._items = _build(items)
+        self._items, self._by_category = _build(items)
 
     def add(self, item: Room) -> None:
         if not isinstance(item, Room):
@@ -25,6 +27,7 @@ class Catalog:
         if item.id in self._items:
             raise DuplicateIdError(f"Объект с id {item.id} уже существует")
         self._items[item.id] = item
+        self._by_category.setdefault(item.category, {})[item.id] = item
 
     def get(self, item_id: str) -> Room:
         if not isinstance(item_id, str):
@@ -36,17 +39,22 @@ class Catalog:
     def remove(self, item_id: str) -> Room:
         item = self.get(item_id)
         del self._items[item_id]
+        categ_items = self._by_category[item.category]
+        del categ_items[item_id]
+        if not categ_items:
+            del self._by_category[item.category]
         return item;
 
     def find_by_category(self, category: str) -> list[Room]:
-        return [item for item in self._items.values() if item.category == category]
+        return list(self._by_category.get(category, {}).values())
 
     def find_by_name(self, query: str) -> list[Room]:
         query_cf = query.casefold()
         return [item for item in self._items.values() if query_cf in item.name.casefold()]
 
     def replace_all(self, items: Iterable[Room]) -> None:
-        self._items = _build(items)
+        new_items, new_index = _build(items)
+        self._items, self._by_category = new_items, new_index
 
     def __len__(self) -> int:
         return len(self._items)
