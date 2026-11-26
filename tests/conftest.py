@@ -2,6 +2,7 @@ import pytest
 
 from objcatalog.models import Room
 
+
 @pytest.fixture
 def make_room():
     def factory(

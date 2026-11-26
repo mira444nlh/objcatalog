@@ -1,9 +1,12 @@
-from dataclasses import dataclass
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, fields
+from datetime import date
+from typing import Any
 
 from objcatalog.errors import InvalidItemError
 
 MIN_YEAR = 1800
-MAX_YEAR = 2026
 MIN_FLOOR = -2
 MAX_FLOOR = 50
 
@@ -34,7 +37,23 @@ class Room:
         _check_str("id", self.id)
         _check_str("name", self.name)
         _check_str("category", self.category)
-        _check_int("year", self.year, MIN_YEAR, MAX_YEAR)
+        _check_int("year", self.year, MIN_YEAR, date.today().year)
         _check_str("building", self.building)
         _check_int("capacity", self.capacity, 1)
         _check_int("floor", self.floor, MIN_FLOOR, MAX_FLOOR)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: object) -> Room:
+        if not isinstance(data, dict):
+            raise InvalidItemError(f"Ожидался объект (dict), получено {type(data).__name__}")
+        expected = {f.name for f in fields(cls)}
+        missing = expected - data.keys()
+        extra = data.keys() - expected
+        if missing:
+            raise InvalidItemError(f"Отсутствуют поля: {sorted(missing)}")
+        if extra:
+            raise InvalidItemError(f"Неизвестные поля: {sorted(map(str, extra))}")
+        return cls(**data)

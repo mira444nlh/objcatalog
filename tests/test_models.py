@@ -1,5 +1,10 @@
+from dataclasses import FrozenInstanceError
+
 import pytest
+
 from objcatalog.errors import InvalidItemError
+from objcatalog.models import Room
+
 
 def test_valid_room_with_required_id(make_room):
     room = make_room(id="room-323")
@@ -19,5 +24,20 @@ def test_invalid_room(make_room, field, value):
 
 def test_room_is_immutable(make_room):
     room = make_room()
-    with pytest.raises(Exception):
+    with pytest.raises(FrozenInstanceError):
         room.capacity = 5
+
+def test_to_dict_from_dict_roundtrip(make_room):
+    room = make_room(id="item-7319")
+    assert Room.from_dict(room.to_dict()) == room
+
+
+def test_from_dict_errors(make_room):
+    data = make_room().to_dict()
+    missing = {k: v for k, v in data.items() if k != "floor"}
+    with pytest.raises(InvalidItemError):
+        Room.from_dict(missing)
+    with pytest.raises(InvalidItemError):
+        Room.from_dict({**data, "extra": 1})
+    with pytest.raises(InvalidItemError):
+        Room.from_dict([1, 2])

@@ -1,18 +1,23 @@
-from objcatalog.models import Room
-from objcatalog.errors import DuplicateIdError, InvalidItemError, ItemNotFoundError
+from collections.abc import Iterable, Iterator
 
-from collections.abc import Iterator, Iterable
+from objcatalog.errors import DuplicateIdError, InvalidItemError, ItemNotFoundError
+from objcatalog.models import Room
+
+
+def _build(items: Iterable[Room]) -> dict[str, Room]:
+    res: dict[str, Room] = {}
+    for item in items:
+        if not isinstance(item, Room):
+            raise InvalidItemError(f"Ожидался Room, получено {type(item).__name__}")
+        if item.id in res:
+            raise DuplicateIdError(item.id)
+        res[item.id] = item
+    return res
 
 
 class Catalog:
     def __init__(self, items: Iterable[Room] = ()) -> None:
-        self._items: dict[str, Room] = {}
-        for item in items:
-            if not isinstance(item, Room):
-                raise InvalidItemError(f"Ожидался Room, получено {type(item).__name__}")
-            if item.id in self._items:
-                raise DuplicateIdError(f"Объект с id {item.id} уже существует")
-            self._items[item.id] = item
+        self._items = _build(items)
 
     def add(self, item: Room) -> None:
         if not isinstance(item, Room):
@@ -39,6 +44,9 @@ class Catalog:
     def find_by_name(self, query: str) -> list[Room]:
         query_cf = query.casefold()
         return [item for item in self._items.values() if query_cf in item.name.casefold()]
+
+    def replace_all(self, items: Iterable[Room]) -> None:
+        self._items = _build(items)
 
     def __len__(self) -> int:
         return len(self._items)
