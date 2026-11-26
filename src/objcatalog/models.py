@@ -2,6 +2,23 @@ from dataclasses import dataclass
 
 from objcatalog.errors import InvalidItemError
 
+MIN_YEAR = 1800
+MAX_YEAR = 2026
+MIN_FLOOR = -2
+MAX_FLOOR = 50
+
+def _check_str(field: str, value: object) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise InvalidItemError(f"Поле {field!r} должно быть непустой строкой, получено {value!r}")
+
+
+def _check_int(field: str, value: object, min_value: int, max_value: int | None = None) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise InvalidItemError(f"Поле {field!r} должно быть числом, получено {value!r}")
+    if value < min_value or (max_value is not None and value > max_value):
+        bounds = f">= {min_value}" if max_value is None else f"от {min_value} до {max_value}"
+        raise InvalidItemError(f"Поле {field!r} должно быть {bounds}, получено {value}")
+
 
 @dataclass(frozen=True)
 class Room:
@@ -9,11 +26,15 @@ class Room:
     name: str
     category: str
     year: int
-    capacity: int
     building: str
+    capacity: int
+    floor: int
 
     def __post_init__(self):
-        if not self.id.strip():
-            raise InvalidItemError("id не может быть пустым")
-        if self.capacity <= 0:
-            raise InvalidItemError("вместимость должна быть > 0")
+        _check_str("id", self.id)
+        _check_str("name", self.name)
+        _check_str("category", self.category)
+        _check_int("year", self.year, MIN_YEAR, MAX_YEAR)
+        _check_str("building", self.building)
+        _check_int("capacity", self.capacity, 1)
+        _check_int("floor", self.floor, MIN_FLOOR, MAX_FLOOR)
