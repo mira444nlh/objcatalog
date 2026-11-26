@@ -8,14 +8,16 @@ from objcatalog.errors import InvalidItemError
 
 MIN_YEAR = 1900
 MIN_FLOOR = -2
-MAX_FLOOR = 50
+MAX_FLOOR = 100
 
 def _check_str(field: str, value: object) -> None:
+    """Проверяет, что значение является непустой строкой."""
     if not isinstance(value, str) or not value.strip():
         raise InvalidItemError(f"Поле {field!r} должно быть непустой строкой, получено {value!r}")
 
 
 def _check_int(field: str, value: object, min_value: int, max_value: int | None = None) -> None:
+    """Проверяет, что значение является целым числом в заданном диапазоне."""
     if isinstance(value, bool) or not isinstance(value, int):
         raise InvalidItemError(f"Поле {field!r} должно быть числом, получено {value!r}")
     if value < min_value or (max_value is not None and value > max_value):
@@ -25,6 +27,8 @@ def _check_int(field: str, value: object, min_value: int, max_value: int | None 
 
 @dataclass(frozen=True)
 class Room:
+    """Учебная аудитория."""
+
     id: str
     name: str
     category: str
@@ -43,10 +47,12 @@ class Room:
         _check_int("floor", self.floor, MIN_FLOOR, MAX_FLOOR)
 
     def to_dict(self) -> dict[str, Any]:
+        """Преобразовывает аудиторию в словарь."""
         return asdict(self)
 
     @classmethod
     def from_dict(cls, data: object) -> Room:
+        """Создаёт аудиторию из словаря; любая проблема -> InvalidItemError."""
         if not isinstance(data, dict):
             raise InvalidItemError(f"Ожидался объект (dict), получено {type(data).__name__}")
         expected = {f.name for f in fields(cls)}

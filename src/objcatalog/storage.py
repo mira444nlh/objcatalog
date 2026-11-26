@@ -16,6 +16,7 @@ FORMAT_VERSION = 1
 
 
 def save_catalog(catalog: Catalog, path: str | os.PathLike[str]) -> None:
+    """Сохраняет каталог. Запись через временный файл, старый файл не портится при сбое."""
     path = Path(path)
     document = {
         "format_version": FORMAT_VERSION,
@@ -32,6 +33,7 @@ def save_catalog(catalog: Catalog, path: str | os.PathLike[str]) -> None:
 
 
 def load_catalog(path: str | os.PathLike[str], catalog: Catalog | None = None) -> Catalog:
+    """Загружает каталог из JSON, атомарно обновляя переданный экземпляр или создавая новый."""
     try:
         with open(path, encoding="utf-8") as f:
             document = json.load(f)
